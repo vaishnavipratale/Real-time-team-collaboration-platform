@@ -1,6 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  ChevronDown,
+  Copy,
+  Link2,
+  Mail,
+  Plus,
+  SkipForward,
+  X,
+} from "lucide-react";
 import { useSession } from "@context/sessionContext";
+import {
+  NovaLogo,
+  ThemeToggleButton,
+} from "../features/onboarding/components/AuthPrimitives";
 
 const roles = ["Member", "Admin", "Viewer"];
 
@@ -25,66 +39,54 @@ export default function InviteMembersPage() {
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText("https://nova.app/invite/8f3a-2c91-7b4e");
+    navigator.clipboard?.writeText("https://nova.app/invite/8f3a-2c91-7b4e");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleContinue = () => {
+    const workspaceId = localStorage.getItem("activeWorkspaceId") || "nova-labs";
+    login();
+    navigate(`/dashboard/${workspaceId}`);
+  };
+
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen ui-page-bg ui-text-default flex flex-col">
       {/* Top nav */}
-      <nav className="flex items-center justify-between px-7 py-4 border-b border-gray-100">
-        <div className="flex items-center gap-2.5">
-          <div className="w-[34px] h-[34px] rounded-lg bg-blue-500 flex items-center justify-center text-white font-bold text-[15px]">
-            N
-          </div>
-          <span className="font-semibold text-[16px]">Nova</span>
-        </div>
+      <nav className="flex items-center justify-between px-7 py-4">
+        <NovaLogo size="sm" />
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => {
-              const workspaceId = localStorage.getItem("activeWorkspaceId") || "nova-labs";
-              login();
-              navigate(`/dashboard/${workspaceId}`);
-            }}
-            className="text-[13px] text-gray-400 hover:text-gray-600 flex items-center gap-1"
+            onClick={handleContinue}
+            className="flex items-center gap-1.5 text-[13px] ui-text-muted transition-colors hover:text-[rgb(var(--black))]"
           >
-            Skip for now
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6" />
-            </svg>
+            <span>Skip for now</span>
+            <SkipForward className="h-3.5 w-3.5" />
           </button>
-          <button className="text-gray-400 hover:text-gray-600">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z" />
-            </svg>
-          </button>
+          <ThemeToggleButton />
         </div>
       </nav>
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col items-center px-6 pt-14">
-        <div className="w-full max-w-[540px]">
-
+      <main className="flex flex-1 flex-col items-center px-6 pt-12 pb-12">
+        <div className="w-full max-w-[480px]">
           {/* Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 text-[12px] text-gray-500 mb-5">
-            <svg className="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-            You're almost ready
+          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border ui-border-muted bg-[rgb(var(--zinc-light))] px-3 py-1 text-[12px] font-medium ui-text-muted">
+            <Mail className="h-3.5 w-3.5 text-[rgb(var(--primary-start))]" />
+            You&apos;re almost ready
           </div>
 
           {/* Heading */}
-          <h1 className="text-[36px] font-bold leading-tight mb-2" style={{ color: "#c5cbd8" }}>
+          <h1 className="mb-2 text-[32px] font-bold leading-[1.15] tracking-tight ui-text-heading">
             Invite your team
           </h1>
-          <p className="text-[14px] text-gray-400 mb-7">
+          <p className="mb-7 text-[14px] ui-text-muted">
             Nova is better with teammates. Add a few collaborators to get started.
           </p>
 
           {/* Invite rows */}
-          <div className="flex flex-col gap-3 mb-4">
+          <div className="mb-3.5 flex flex-col gap-2.5">
             {rows.map((row, index) => (
               <div key={index} className="flex items-center gap-2">
                 <input
@@ -92,26 +94,27 @@ export default function InviteMembersPage() {
                   value={row.email}
                   onChange={(e) => updateRow(index, "email", e.target.value)}
                   placeholder="name@company.com"
-                  className="flex-1 h-[44px] px-4 rounded-xl border border-gray-200 bg-white text-[14px] text-gray-800 placeholder-gray-300 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition"
+                  className="ui-input h-11 flex-1 rounded-xl"
                 />
-                <select
-                  value={row.role}
-                  onChange={(e) => updateRow(index, "role", e.target.value)}
-                  className="h-[44px] px-3 pr-8 rounded-xl border border-gray-200 bg-white text-[14px] text-gray-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition appearance-none"
-                  style={{ minWidth: "120px" }}
-                >
-                  {roles.map((role) => (
-                    <option key={role}>{role}</option>
-                  ))}
-                </select>
+                <div className="relative min-w-[116px]">
+                  <select
+                    value={row.role}
+                    onChange={(e) => updateRow(index, "role", e.target.value)}
+                    className="ui-input h-11 appearance-none rounded-xl pr-8 text-[13.5px]"
+                  >
+                    {roles.map((role) => (
+                      <option key={role}>{role}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ui-text-muted" />
+                </div>
                 <button
                   type="button"
                   onClick={() => removeRow(index)}
-                  className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-gray-500 transition flex-shrink-0"
+                  aria-label="Remove invite row"
+                  className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ui-text-muted transition hover:bg-[rgb(var(--zinc-light))] hover:text-[rgb(var(--black))]"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             ))}
@@ -121,31 +124,28 @@ export default function InviteMembersPage() {
           <button
             type="button"
             onClick={() => setRows([...rows, { email: "", role: "Member" }])}
-            className="text-[13px] font-medium text-blue-500 hover:text-blue-600 flex items-center gap-1 mb-6"
+            className="mb-6 inline-flex items-center gap-1 text-[13px] font-medium text-[rgb(var(--primary-start))] hover:opacity-80"
           >
-            + Add another
+            <Plus className="h-3.5 w-3.5" />
+            Add another
           </button>
 
           {/* Invite link box */}
-          <div className="rounded-2xl border border-gray-200 p-5 mb-6">
-            <div className="flex items-center gap-2 mb-3">
-              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-              </svg>
-              <span className="text-[13px] font-semibold text-gray-600">Invite link</span>
+          <div className="ui-surface mb-6 rounded-2xl border ui-border-muted p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="mb-2.5 flex items-center gap-2">
+              <Link2 className="h-4 w-4 ui-text-muted" />
+              <span className="text-[13px] font-semibold ui-text-default">Invite link</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex-1 h-[40px] px-4 rounded-xl border border-gray-200 bg-gray-50 flex items-center text-[13px] text-gray-500 overflow-hidden">
+              <div className="flex h-10 flex-1 items-center overflow-hidden rounded-xl border ui-border-muted bg-[rgb(var(--zinc-light))] px-3.5 text-[13px] ui-text-muted">
                 <span className="truncate">https://nova.app/invite/8f3a-2c91-7b4e</span>
               </div>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="h-[40px] px-4 rounded-xl border border-gray-200 bg-white text-[13px] font-medium text-gray-600 hover:bg-gray-50 flex items-center gap-1.5 transition flex-shrink-0"
+                className="flex h-10 flex-shrink-0 items-center gap-1.5 rounded-xl border ui-border ui-surface px-4 text-[13px] font-medium ui-text-default transition hover:bg-[rgb(var(--zinc-light))]"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
+                <Copy className="h-3.5 w-3.5" />
                 {copied ? "Copied!" : "Copy"}
               </button>
             </div>
@@ -154,20 +154,12 @@ export default function InviteMembersPage() {
           {/* Continue button */}
           <button
             type="button"
-            onClick={() => {
-              const workspaceId = localStorage.getItem("activeWorkspaceId") || "nova-labs";
-              login();
-              navigate(`/dashboard/${workspaceId}`);
-            }}
-            className="w-full h-[50px] rounded-xl text-white font-semibold text-[15px] flex items-center justify-center gap-2 transition hover:opacity-90"
-            style={{ background: "linear-gradient(135deg, #6b8ef5 0%, #4f6ef7 100%)" }}
+            onClick={handleContinue}
+            className="ui-gradient flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold text-white shadow-sm transition hover:opacity-95"
           >
-            Continue to workspace
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
+            <span>Continue to workspace</span>
+            <ArrowRight className="h-4 w-4" />
           </button>
-
         </div>
       </main>
     </div>

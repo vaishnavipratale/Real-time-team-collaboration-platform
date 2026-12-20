@@ -1,34 +1,38 @@
 /*  src/styles/theme.css */
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap");
 
 @layer base {
   :root {
-    /* ── Brand / Primary ───────────────────────── */
-    --primary-start: 56 189 248;
-    --primary-end:   14 165 233;
+    /* ── Brand & Primary CTA ───────────────────── */
+    --brand-start:   56 189 248;  /* sky-400 — logo & workspace badges */
+    --brand-end:     2 132 199;   /* sky-600 */
+    --primary-start: 103 122 248; /* periwinkle indigo — primary buttons */
+    --primary-end:   84 104 247;
 
     /* ── App surfaces ──────────────────────────── */
-    --app-bg:   240 242 248;   /* right panel — light blue-gray */
-    --card:     255 255 255;   /* card & left panel — pure white */
+    --app-bg:        255 255 255; /* main canvas — pure white */
+    --sidebar-bg:    248 249 252; /* sidebar — soft cool off-white */
+    --right-panel:   242 245 253; /* auth right showcase panel */
+    --card:          255 255 255;
 
     /* ── Text ──────────────────────────────────── */
-    --black:        15 23 42;
-    --muted-text:   148 163 184;
-    --heading-gray: 209 213 219;   /* large ghost titles */
+    --black:         15 23 42;
+    --muted-text:    100 116 139;
+    --heading-gray:  203 211 224; /* cool ghost title silver */
 
     /* ── Form elements ─────────────────────────── */
-    --form-bg:           255 255 255;
-    --form-border:       203 213 225;
-    --form-border-muted: 226 232 240;
-    --form-border-focus: 56 189 248;
+    --form-bg:           244 245 248;
+    --form-border:       226 232 240;
+    --form-border-muted: 234 236 240;
+    --form-border-focus: 99 102 241;
 
     /* ── Status ────────────────────────────────── */
-    --green-base: 34 197 94;
+    --green-base: 16 185 129;
     --red-base:   239 68 68;
 
     /* ── Misc ──────────────────────────────────── */
     --card-shadow: 15 23 42;
-    --zinc-light:  241 245 249;
+    --zinc-light:  244 245 248;
 
     /* ── Type scale ────────────────────────────── */
     --font-base: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -42,55 +46,57 @@
 
     /* ── Shadcn/Radix compatibility ────────────── */
     --background:         0 0% 100%;
-    --foreground:         220 20% 10%;
-    --border:             214 20% 90%;
-    --input:              214 20% 90%;
-    --ring:               217 91% 60%;
-    --radius:             0.625rem;
-    --muted:              210 15% 94%;
-    --muted-foreground:   220 10% 46%;
-    --accent:             229 246 255;
-    --accent-foreground:  14 165 233;
+    --foreground:         222 47% 11%;
+    --border:             220 13% 91%;
+    --input:              220 13% 91%;
+    --ring:               234 89% 64%;
+    --radius:             0.75rem;
+    --muted:              220 14% 96%;
+    --muted-foreground:   215 16% 47%;
+    --accent:             234 100% 96%;
+    --accent-foreground:  234 89% 64%;
     --destructive:        0 72% 51%;
     --destructive-foreground: 0 0% 100%;
     --popover:            0 0% 100%;
-    --popover-foreground: 220 20% 10%;
-    --secondary:          210 20% 96%;
-    --secondary-foreground: 220 20% 10%;
-    --primary:            56 189 248;
+    --popover-foreground: 222 47% 11%;
+    --secondary:          220 14% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --primary:            234 89% 64%;
     --primary-foreground: 0 0% 100%;
-    --card-foreground:    220 20% 10%;
+    --card-foreground:    222 47% 11%;
   }
 
   .dark {
-    --app-bg:        15 23 42;
-    --card:          30 41 59;
-    --black:         248 250 252;
-    --muted-text:    100 116 139;
-    --heading-gray:  51 65 85;
+    --app-bg:        11 15 26;
+    --sidebar-bg:    15 21 36;
+    --right-panel:   15 21 36;
+    --card:          22 30 48;
+    --black:         241 245 249;
+    --muted-text:    148 163 184;
+    --heading-gray:  100 116 139;
     --form-bg:       30 41 59;
     --form-border:   51 65 85;
-    --form-border-muted: 30 41 59;
-    --zinc-light:    15 23 42;
+    --form-border-muted: 38 49 69;
+    --zinc-light:    30 41 59;
 
-    --background:         220 25% 8%;
-    --foreground:         210 20% 95%;
-    --border:             220 15% 20%;
-    --input:              220 15% 20%;
-    --ring:               217 91% 60%;
-    --muted:              220 15% 18%;
-    --muted-foreground:   215 15% 55%;
-    --accent:             229 246 255;
-    --accent-foreground:  14 165 233;
+    --background:         222 40% 7%;
+    --foreground:         210 40% 96%;
+    --border:             217 25% 20%;
+    --input:              217 25% 20%;
+    --ring:               234 89% 68%;
+    --muted:              217 25% 17%;
+    --muted-foreground:   215 20% 65%;
+    --accent:             234 45% 22%;
+    --accent-foreground:  234 95% 78%;
     --destructive:        0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --popover:            220 25% 12%;
-    --popover-foreground: 210 20% 95%;
-    --secondary:          220 20% 16%;
-    --secondary-foreground: 210 20% 95%;
-    --primary:            217 91% 60%;
+    --popover:            222 35% 11%;
+    --popover-foreground: 210 40% 96%;
+    --secondary:          217 25% 17%;
+    --secondary-foreground: 210 40% 96%;
+    --primary:            234 89% 66%;
     --primary-foreground: 0 0% 100%;
-    --card-foreground:    210 20% 95%;
+    --card-foreground:    210 40% 96%;
   }
 }
 
@@ -105,8 +111,15 @@
 
 @layer utilities {
   /* Surfaces */
-  .ui-page-bg  { background-color: rgb(var(--app-bg)); }
-  .ui-surface  { background-color: rgb(var(--card)); }
+  .ui-page-bg     { background-color: rgb(var(--app-bg)); }
+  .ui-sidebar-bg  { background-color: rgb(var(--sidebar-bg)); }
+  .ui-right-panel {
+    background: linear-gradient(135deg, rgb(246 248 255) 0%, rgb(var(--right-panel)) 100%);
+  }
+  .dark .ui-right-panel {
+    background: rgb(var(--right-panel));
+  }
+  .ui-surface     { background-color: rgb(var(--card)); }
 
   /* Text */
   .ui-text-default { color: rgb(var(--black)); }
@@ -114,35 +127,41 @@
   .ui-text-heading { color: rgb(var(--heading-gray)); }
 
   /* Borders */
-  .ui-border { border-color: rgb(var(--form-border)); }
+  .ui-border       { border-color: rgb(var(--form-border)); }
+  .ui-border-muted { border-color: rgb(var(--form-border-muted)); }
 
   /* Type */
   .ui-title    { font-size: var(--text-hero); line-height: 1.05; font-weight: 700; }
   .ui-subtitle { font-size: var(--text-md); line-height: 1.75; }
   .ui-label    { font-size: var(--text-sm); font-weight: 600; }
 
-  /* Components */
+  /* Gradients */
+  .ui-brand-gradient {
+    background: linear-gradient(135deg, rgb(var(--brand-start)), rgb(var(--brand-end)));
+  }
+
   .ui-gradient {
     background: linear-gradient(135deg, rgb(var(--primary-start)), rgb(var(--primary-end)));
   }
 
   .ui-input {
-    @apply w-full rounded-2xl border px-4 py-3 outline-none transition;
+    @apply w-full rounded-xl border px-3.5 py-2.5 outline-none transition;
     border-color: rgb(var(--form-border));
     background-color: rgb(var(--form-bg));
     color: rgb(var(--black));
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
   }
   .ui-input::placeholder { color: rgb(var(--muted-text)); }
   .ui-input:focus {
     border-color: rgb(var(--form-border-focus));
-    box-shadow: 0 0 0 3px rgba(var(--primary-start), 0.12);
+    background-color: rgb(var(--card));
+    box-shadow: 0 0 0 3px rgba(var(--primary-start), 0.14);
   }
 
   .ui-card {
-    @apply rounded-3xl border;
+    @apply rounded-2xl border;
     border-color: rgb(var(--form-border-muted));
     background-color: rgb(var(--card));
-    box-shadow: 0 12px 30px rgba(var(--card-shadow), 0.08);
+    box-shadow: 0 4px 16px rgba(var(--card-shadow), 0.04);
   }
 }

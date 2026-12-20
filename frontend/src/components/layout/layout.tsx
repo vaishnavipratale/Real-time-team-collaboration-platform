@@ -1,19 +1,39 @@
-﻿import { useMemo, useState, useRef, useEffect, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  Copy,
+  FileText,
+  Inbox,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Plus,
+  Search,
+  Settings,
+  Sparkles,
+  User,
+} from "lucide-react";
+import { useSession } from "@context/sessionContext";
+import { useDocuments } from "@context/documentsStore";
+import { Avatar, Badge, Modal, ThemeToggle } from "@components/component";
 
 interface LayoutProps {
   children: ReactNode;
 }
 
 const navItems = [
-  { label: "Dashboard", to: "/dashboard", badge: null },
-  { label: "Inbox", to: "/inbox", badge: 3 },
-  { label: "Messages", to: "/chat/general", badge: 4 },
-  { label: "Documents", to: "/documents/q4-roadmap", badge: null },
-  { label: "Settings", to: "/settings", badge: null },
+  { label: "Dashboard", to: "/dashboard", match: "/dashboard", badge: null },
+  { label: "Inbox", to: "/inbox", match: "/inbox", badge: 3 },
+  { label: "Messages", to: "/chat/general", match: "/chat", badge: 4 },
+  { label: "Documents", to: "/documents/q4-roadmap", match: "/documents", badge: null },
+  { label: "Settings", to: "/settings", match: "/settings", badge: null },
 ];
 
-const channels = [
+const initialChannels = [
   { name: "general", badge: null },
   { name: "design-system", badge: 3 },
   { name: "engineering", badge: 12 },
@@ -21,208 +41,830 @@ const channels = [
   { name: "random", badge: null },
 ];
 
-const documents = ["Q4 Roadmap", "Brand Guidelines", "Engineering Wiki", "Onboarding Playbook"];
-const topMembers = ["A", "M", "J", "S"];
+const channelSubtitles: Record<string, string> = {
+  general: "Company-wide announcements",
+  "design-system": "A space for our design language",
+  engineering: "Shipping the platform",
+  product: "Roadmap, specs, ideas",
+  random: "Off-topic chatter",
+};
 
-const pageMeta: Record<string, { title: string; subtitle: string }> = {
-  "/dashboard": { title: "Dashboard", subtitle: "Nova Labs · Workspace overview" },
-  "/inbox": { title: "Inbox", subtitle: "3 unread notifications" },
-  "/chat": { title: "# general", subtitle: "Company-wide announcements" },
-  "/documents": { title: "Q4 Roadmap", subtitle: "Documents · Engineering" },
-  "/settings": { title: "Settings", subtitle: "Manage your workspace" },
+const dmTitles: Record<string, { name: string; status: string }> = {
+  "dm-maya": { name: "Maya Chen", status: "Active now" },
+  "dm-jordan": { name: "Jordan Lee", status: "Busy" },
+  "dm-sam": { name: "Sam Patel", status: "Online" },
+};
+
+const topMembers = [
+  { initial: "A", bg: "#10b981" },
+  { initial: "M", bg: "#8b5cf6" },
+  { initial: "J", bg: "#f59e0b" },
+  { initial: "S", bg: "#0ea5e9" },
+];
+
+const navIcon = (name: string) => {
+  const cls = "h-4 w-4";
+  if (name === "Dashboard") return <LayoutGrid className={cls} />;
+  if (name === "Inbox") return <Inbox className={cls} />;
+  if (name === "Messages") return <MessageSquare className={cls} />;
+  if (name === "Documents") return <FileText className={cls} />;
+  return <Settings className={cls} />;
 };
 
 function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  if (!open) return null;
+  const [rows, setRows] = useState([{ email: "", role: "Member" }]);
+  const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard?.writeText("https://nova.app/invite/8f3a-2c91-7b4e");
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSend = () => {
+    setSent(true);
+    setTimeout(() => {
+      setSent(false);
+      onClose();
+    }, 900);
+  };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 grid place-items-center px-4" onClick={onClose}>
-      <div className="w-full max-w-[510px] rounded-2xl bg-white border ui-border p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-2xl font-bold ui-text-default">Invite teammates to Nova Labs</p>
-            <p className="text-sm ui-text-muted mt-1">They&apos;ll get an email invite and can join instantly.</p>
-          </div>
-          <button className="text-xl ui-text-muted" onClick={onClose} type="button">×</button>
-        </div>
-
-        <div className="mt-5 flex gap-2">
-          <input className="ui-input rounded-xl h-10 py-0 text-sm" placeholder="name@company.com" />
-          <select className="h-10 rounded-xl border ui-border px-3 text-sm ui-text-default bg-white min-w-[130px]">
-            <option>Member</option>
-            <option>Admin</option>
-            <option>Guest</option>
-          </select>
-        </div>
-
-        <button type="button" className="text-sm text-[rgb(var(--primary-start))] mt-3">+ Add another</button>
-
-        <div className="mt-5 rounded-xl border ui-border p-3">
-          <p className="text-sm font-medium ui-text-default">Or share an invite link</p>
-          <div className="mt-2 flex gap-2">
+    <Modal
+      open={open}
+      onClose={onClose}
+      maxWidthClass="max-w-[490px]"
+      title="Invite teammates to Nova Labs"
+      subtitle="They'll get an email invite and can join instantly."
+    >
+      <div className="space-y-2.5">
+        {rows.map((row, idx) => (
+          <div key={idx} className="flex gap-2">
             <input
-              readOnly
-              value="https://nova.app/invite/8f3a-2c91-7b4e"
-              className="h-10 flex-1 rounded-xl border ui-border bg-[rgb(var(--zinc-light))] px-3 text-sm"
+              type="email"
+              value={row.email}
+              onChange={(e) => {
+                const next = [...rows];
+                next[idx] = { ...next[idx], email: e.target.value };
+                setRows(next);
+              }}
+              className="ui-input h-10 flex-1 rounded-xl text-sm"
+              placeholder="name@company.com"
             />
-            <button className="h-10 px-4 rounded-xl border ui-border text-sm font-medium" type="button">Copy</button>
+            <select
+              value={row.role}
+              onChange={(e) => {
+                const next = [...rows];
+                next[idx] = { ...next[idx], role: e.target.value };
+                setRows(next);
+              }}
+              className="ui-input h-10 w-[120px] rounded-xl text-sm"
+            >
+              <option>Member</option>
+              <option>Admin</option>
+              <option>Guest</option>
+            </select>
           </div>
-        </div>
+        ))}
+      </div>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button className="h-10 px-4 rounded-xl text-sm font-semibold" type="button" onClick={onClose}>Cancel</button>
-          <button className="h-10 px-4 rounded-xl ui-gradient text-white text-sm font-semibold" type="button">Send invites</button>
+      <button
+        type="button"
+        onClick={() => setRows([...rows, { email: "", role: "Member" }])}
+        className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[rgb(var(--primary-start))] hover:opacity-80"
+      >
+        <Plus className="h-3.5 w-3.5" /> Add another
+      </button>
+
+      <div className="mt-5 rounded-xl border ui-border-muted bg-[rgb(var(--zinc-light))] p-3.5">
+        <p className="text-xs font-semibold ui-text-default">Or share an invite link</p>
+        <div className="mt-2 flex gap-2">
+          <input
+            readOnly
+            value="https://nova.app/invite/8f3a-2c91-7b4e"
+            className="h-9 flex-1 rounded-xl border ui-border-muted ui-surface px-3 text-xs ui-text-muted outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border ui-border ui-surface px-3 text-xs font-medium ui-text-default hover:bg-[rgb(var(--zinc-light))]"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-500" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-6 flex justify-end gap-2.5">
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-9 rounded-xl border ui-border ui-surface px-4 text-xs font-semibold ui-text-default hover:bg-[rgb(var(--zinc-light))]"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleSend}
+          className="h-9 rounded-xl ui-gradient px-4 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+        >
+          {sent ? "Invites sent!" : "Send invites"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function CreateChannelModal({
+  open,
+  onClose,
+  onCreate,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreate: (name: string) => void;
+}) {
+  const [name, setName] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-|-$/g, "");
+    if (!cleaned) return;
+    onCreate(cleaned);
+    setName("");
+    onClose();
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      maxWidthClass="max-w-[420px]"
+      title="Create a channel"
+      subtitle="Channels organize conversations around a topic or team."
+    >
+      <form onSubmit={handleSubmit}>
+        <label className="block">
+          <span className="text-xs font-semibold ui-text-default">Channel name</span>
+          <div className="mt-1.5 flex h-10 items-center rounded-xl border ui-border bg-[rgb(var(--form-bg))] px-3">
+            <span className="mr-1.5 text-sm ui-text-muted">#</span>
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. launch-plan"
+              className="w-full bg-transparent text-sm ui-text-default outline-none placeholder:text-[rgb(var(--muted-text))]"
+            />
+          </div>
+        </label>
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 rounded-xl border ui-border ui-surface px-4 text-xs font-semibold ui-text-default"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="h-9 rounded-xl ui-gradient px-4 text-xs font-semibold text-white"
+          >
+            Create channel
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function CreateDocumentModal({
+  open,
+  onClose,
+  onCreate,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreate: (title: string, category: string) => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Engineering");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    onCreate(title.trim(), category);
+    setTitle("");
+    onClose();
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      maxWidthClass="max-w-[420px]"
+      title="New document"
+      subtitle="Create a collaborative document for your team."
+    >
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <label className="block">
+          <span className="text-xs font-semibold ui-text-default">Document title</span>
+          <input
+            autoFocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Product Launch Spec"
+            className="ui-input mt-1.5 h-10 rounded-xl"
+          />
+        </label>
+
+        <label className="block">
+          <span className="text-xs font-semibold ui-text-default">Team / Category</span>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="ui-input mt-1.5 h-10 rounded-xl"
+          >
+            <option>Engineering</option>
+            <option>Design</option>
+            <option>Product</option>
+            <option>People</option>
+          </select>
+        </label>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 rounded-xl border ui-border ui-surface px-4 text-xs font-semibold ui-text-default"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="h-9 rounded-xl ui-gradient px-4 text-xs font-semibold text-white"
+          >
+            Create document
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function QuickSearchModal({
+  open,
+  onClose,
+  channels,
+}: {
+  open: boolean;
+  onClose: () => void;
+  channels: { name: string; badge: number | null }[];
+}) {
+  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const { documents } = useDocuments();
+
+  if (!open) return null;
+
+  const items = [
+    ...navItems.map((n) => ({ label: n.label, sub: "Page", to: n.to })),
+    ...channels.map((c) => ({ label: `# ${c.name}`, sub: "Channel", to: `/chat/${c.name}` })),
+    ...documents.map((d) => ({
+      label: d.title,
+      sub: `Document · ${d.category}`,
+      to: `/documents/${d.id}`,
+    })),
+    { label: "Maya Chen", sub: "Direct message", to: "/chat/dm-maya" },
+    { label: "Jordan Lee", sub: "Direct message", to: "/chat/dm-jordan" },
+    { label: "Sam Patel", sub: "Direct message", to: "/chat/dm-sam" },
+  ].filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-24 backdrop-blur-[1px]"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[520px] overflow-hidden rounded-2xl border ui-border-muted ui-surface shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center border-b ui-border-muted px-4">
+          <Search className="mr-2.5 h-4 w-4 ui-text-muted" />
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search workspace, channels, people, documents..."
+            className="h-12 flex-1 bg-transparent text-sm ui-text-default outline-none placeholder:text-[rgb(var(--muted-text))]"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md border ui-border-muted px-1.5 py-0.5 text-[11px] ui-text-muted"
+          >
+            ESC
+          </button>
+        </div>
+        <div className="max-h-[300px] overflow-y-auto p-2">
+          {items.length ? (
+            items.map((item) => (
+              <button
+                key={`${item.sub}-${item.label}`}
+                type="button"
+                onClick={() => {
+                  navigate(item.to);
+                  onClose();
+                }}
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm ui-text-default hover:bg-[rgb(var(--zinc-light))]"
+              >
+                <span className="font-medium">{item.label}</span>
+                <span className="text-xs ui-text-muted">{item.sub}</span>
+              </button>
+            ))
+          ) : (
+            <p className="px-3 py-6 text-center text-sm ui-text-muted">No matching results</p>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-const navIcon = (name: string) => {
-  const common = "w-[18px] h-[18px]";
-  if (name === "Dashboard") return <svg className={common} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>;
-  if (name === "Inbox") return <svg className={common} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>;
-  if (name === "Messages") return <svg className={common} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>;
-  if (name === "Documents") return <svg className={common} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>;
-  return <svg className={common} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>;
-};
-
 export default function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useSession();
+  const { documents, getDocument, createDocument } = useDocuments();
+
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [channelModalOpen, setChannelModalOpen] = useState(false);
+  const [docModalOpen, setDocModalOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [channels, setChannels] = useState(initialChannels);
+  const [workspaceSearch, setWorkspaceSearch] = useState("");
+
   const profileRef = useRef<HTMLDivElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
         setProfileOpen(false);
       }
+      if (workspaceRef.current && !workspaceRef.current.contains(event.target as Node)) {
+        setWorkspaceMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (event.key === "Escape") {
+        setSearchOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
-  const key = useMemo(() => {
-    if (pathname.startsWith("/chat")) return "/chat";
-    if (pathname.startsWith("/documents")) return "/documents";
-    if (pathname.startsWith("/settings")) return "/settings";
-    if (pathname.startsWith("/inbox")) return "/inbox";
-    return "/dashboard";
-  }, [pathname]);
-  const meta = pageMeta[key];
+  const activeWorkspaceName =
+    localStorage.getItem("activeWorkspaceName") || "Nova Labs";
+  const workspaceInitials = activeWorkspaceName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-  return (
-    <div className="flex min-h-screen ui-page-bg ui-text-default" style={{ fontFamily: "var(--font-base)" }}>
-      <aside className="w-[252px] bg-white border-r border-[rgb(var(--form-border-muted))] flex flex-col min-h-screen overflow-y-auto">
-        <div className="px-5 py-5 border-b border-[rgb(var(--form-border-muted))]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl ui-gradient text-white text-sm font-bold grid place-items-center">NV</div>
-            <div>
-              <p className="font-semibold text-xl leading-tight">Nova Labs</p>
-              <p className="text-sm ui-text-muted">12 members · Pro</p>
+  const meta = useMemo(() => {
+    if (pathname.startsWith("/chat/")) {
+      const slug = pathname.replace("/chat/", "");
+      if (dmTitles[slug]) {
+        return { title: dmTitles[slug].name, subtitle: dmTitles[slug].status };
+      }
+      return {
+        title: `# ${slug}`,
+        subtitle: channelSubtitles[slug] ?? "Team channel",
+      };
+    }
+    if (pathname.startsWith("/messages")) {
+      return { title: "# general", subtitle: channelSubtitles.general };
+    }
+    if (pathname.startsWith("/documents")) {
+      const slug = pathname.replace("/documents/", "").replace("/documents", "");
+      const doc = getDocument(slug || "q4-roadmap");
+      return { title: doc.title, subtitle: `Documents · ${doc.category}` };
+    }
+    if (pathname.startsWith("/settings")) {
+      return { title: "Settings", subtitle: "Manage your workspace" };
+    }
+    if (pathname.startsWith("/inbox")) {
+      return { title: "Inbox", subtitle: "3 unread notifications" };
+    }
+    return { title: "Dashboard", subtitle: `${activeWorkspaceName} · Workspace overview` };
+  }, [pathname, activeWorkspaceName, getDocument]);
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col">
+      {/* Pinned Top: Workspace switcher + Quick search */}
+      <div className="flex-shrink-0">
+        <div className="relative px-4 pt-4 pb-3" ref={workspaceRef}>
+          <button
+            type="button"
+            onClick={() => setWorkspaceMenuOpen((o) => !o)}
+            className="flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-left transition hover:bg-[rgb(var(--zinc-light))]"
+          >
+            <Avatar initials={workspaceInitials || "NV"} brand size="sm" shape="rounded" className="h-8 w-8" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-semibold leading-tight ui-text-default">
+                {activeWorkspaceName}
+              </p>
+              <p className="text-[11.5px] ui-text-muted">12 members · Pro</p>
             </div>
-          </div>
+            <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 ui-text-muted" />
+          </button>
+
+          {workspaceMenuOpen && (
+            <div className="absolute left-4 right-4 top-[62px] z-40 overflow-hidden rounded-xl border ui-border-muted ui-surface p-1 shadow-lg">
+              {["Nova Labs", "Acme Inc"].map((wsName) => (
+                <button
+                  key={wsName}
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem("activeWorkspaceName", wsName);
+                    setWorkspaceMenuOpen(false);
+                    navigate(`/dashboard/${wsName.toLowerCase().replace(/\s+/g, "-")}`);
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium ui-text-default hover:bg-[rgb(var(--zinc-light))]"
+                >
+                  <span>{wsName}</span>
+                  {activeWorkspaceName === wsName && (
+                    <Check className="h-3.5 w-3.5 text-[rgb(var(--primary-start))]" />
+                  )}
+                </button>
+              ))}
+              <div className="my-1 h-px bg-[rgb(var(--form-border-muted))]" />
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceMenuOpen(false);
+                  navigate("/select-workspace");
+                }}
+                className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs ui-text-muted hover:bg-[rgb(var(--zinc-light))] hover:text-[rgb(var(--black))]"
+              >
+                All workspaces...
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="px-3 py-3">
-          <div className="h-9 rounded-xl border border-[rgb(var(--form-border-muted))] flex items-center px-3 text-sm ui-text-muted">Quick search...</div>
+        <div className="px-3 pb-3">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="flex h-9 w-full items-center justify-between rounded-xl border ui-border-muted ui-surface px-3 text-[13px] ui-text-muted transition hover:border-[rgb(var(--form-border))]"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="h-3.5 w-3.5" />
+              <span>Quick search...</span>
+            </span>
+            <kbd className="rounded border ui-border-muted bg-[rgb(var(--zinc-light))] px-1.5 py-0.5 text-[10px] font-medium ui-text-muted">
+              ⌘K
+            </kbd>
+          </button>
         </div>
+      </div>
 
-        <nav className="px-2 space-y-1">
+      {/* Normal Scrollable Middle: Nav + Channels + Documents */}
+      <div className="flex-1 overflow-y-auto px-2.5 pb-4">
+        <nav className="space-y-0.5">
           {navItems.map((item) => {
-            const active = pathname.startsWith(item.to.replace("/q4-roadmap", "").replace("/general", ""));
+            const active =
+              pathname.startsWith(item.match) ||
+              (item.match === "/chat" && pathname.startsWith("/messages"));
             return (
-              <Link key={item.label} to={item.to} className={`h-9 rounded-xl px-3 flex items-center gap-3 text-sm ${active ? "bg-[rgb(var(--accent))] text-[rgb(var(--black))]" : "text-[rgb(var(--black))] hover:bg-[rgb(var(--zinc-light))]"}`}>
-                <span className={active ? "text-[rgb(var(--primary-start))]" : "ui-text-muted"}>{navIcon(item.label)}</span>
-                <span className="flex-1 font-medium">{item.label}</span>
-                {item.badge ? <span className="text-xs px-2 py-0.5 rounded-md bg-[rgb(var(--accent))] text-[rgb(var(--primary-start))] font-semibold">{item.badge}</span> : null}
+              <Link
+                key={item.label}
+                to={item.to}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex h-9 items-center gap-2.5 rounded-xl px-3 text-[13.5px] transition ${
+                  active
+                    ? "bg-[#ECEFF8] font-semibold text-[rgb(var(--black))] dark:bg-[rgb(var(--zinc-light))]"
+                    : "font-medium text-[rgb(var(--black))]/80 hover:bg-[rgb(var(--zinc-light))]"
+                }`}
+              >
+                <span className={active ? "text-[rgb(var(--black))]" : "ui-text-muted"}>
+                  {navIcon(item.label)}
+                </span>
+                <span className="flex-1">{item.label}</span>
+                {item.badge ? <Badge variant="accent">{item.badge}</Badge> : null}
               </Link>
             );
           })}
         </nav>
 
-        <div className="px-4 mt-6">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs uppercase tracking-wide ui-text-muted font-semibold">Channels</p>
-            <span className="ui-text-muted">+</span>
+        {/* Channels */}
+        <div className="mt-6 px-1">
+          <div className="mb-2 flex items-center justify-between px-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider ui-text-muted">
+              Channels
+            </p>
+            <button
+              type="button"
+              onClick={() => setChannelModalOpen(true)}
+              aria-label="Create channel"
+              className="rounded p-0.5 ui-text-muted transition hover:bg-[rgb(var(--zinc-light))] hover:text-[rgb(var(--black))]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
           </div>
-          <div className="space-y-1">
-            {channels.map((ch) => (
-              <Link key={ch.name} to={`/chat/${ch.name}`} className="h-8 px-2 rounded-lg flex items-center text-[15px] text-[rgb(var(--black))] hover:bg-[rgb(var(--zinc-light))]">
-                <span className="mr-2 ui-text-muted">#</span>
-                <span className="flex-1">{ch.name}</span>
-                {ch.badge ? <span className="text-xs px-1.5 rounded-md bg-[rgb(var(--accent))] text-[rgb(var(--primary-start))]">{ch.badge}</span> : null}
-              </Link>
-            ))}
+          <div className="space-y-0.5">
+            {channels.map((ch) => {
+              const active = pathname === `/chat/${ch.name}`;
+              return (
+                <Link
+                  key={ch.name}
+                  to={`/chat/${ch.name}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex h-8 items-center rounded-lg px-2 text-[13.5px] transition ${
+                    active
+                      ? "bg-[#ECEFF8] font-medium text-[rgb(var(--black))] dark:bg-[rgb(var(--zinc-light))]"
+                      : "text-[rgb(var(--black))]/80 hover:bg-[rgb(var(--zinc-light))]"
+                  }`}
+                >
+                  <span className="mr-2 ui-text-muted">#</span>
+                  <span className="flex-1 truncate">{ch.name}</span>
+                  {ch.badge ? <Badge variant="neutral">{ch.badge}</Badge> : null}
+                </Link>
+              );
+            })}
           </div>
         </div>
 
-        <div className="px-4 mt-5">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs uppercase tracking-wide ui-text-muted font-semibold">Documents</p>
-            <span className="ui-text-muted">+</span>
+        {/* Documents */}
+        <div className="mt-6 px-1">
+          <div className="mb-2 flex items-center justify-between px-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider ui-text-muted">
+              Documents
+            </p>
+            <button
+              type="button"
+              onClick={() => setDocModalOpen(true)}
+              aria-label="Create document"
+              className="rounded p-0.5 ui-text-muted transition hover:bg-[rgb(var(--zinc-light))] hover:text-[rgb(var(--black))]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
           </div>
-          <div className="space-y-1">
-            {documents.map((doc) => (
-              <Link key={doc} to={`/documents/${doc.toLowerCase().replace(/\s+/g, "-")}`} className="h-8 px-2 rounded-lg flex items-center text-[15px] text-[rgb(var(--black))] hover:bg-[rgb(var(--zinc-light))] truncate">
-                {doc}
-              </Link>
-            ))}
+          <div className="space-y-0.5">
+            {documents.map((doc) => {
+              const active =
+                pathname === `/documents/${doc.id}` ||
+                (pathname === "/documents" && doc.id === "q4-roadmap");
+              return (
+                <Link
+                  key={doc.id}
+                  to={`/documents/${doc.id}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex h-8 items-center gap-2 rounded-lg px-2 text-[13.5px] transition ${
+                    active
+                      ? "bg-[#ECEFF8] font-medium text-[rgb(var(--black))] dark:bg-[rgb(var(--zinc-light))]"
+                      : "text-[rgb(var(--black))]/80 hover:bg-[rgb(var(--zinc-light))]"
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5 flex-shrink-0 ui-text-muted" />
+                  <span className="truncate">{doc.title}</span>
+                </Link>
+              );
+            })}
           </div>
         </div>
+      </div>
 
-        <div className="px-4 mt-5">
-          <div className="rounded-2xl border border-[rgb(var(--form-border-muted))] bg-[rgb(var(--accent))] p-3">
-            <p className="font-semibold text-sm">Upgrade to Business</p>
-            <p className="text-xs ui-text-muted mt-1">Unlock unlimited collaborators and advanced AI features.</p>
-            <button className="mt-3 h-9 w-full rounded-xl ui-gradient text-white font-semibold text-sm">Upgrade</button>
+      {/* Pinned Bottom: Upgrade card */}
+      <div className="flex-shrink-0 p-3">
+        <div className="rounded-2xl border border-[rgba(99,102,241,0.16)] bg-[#F1F3FD] p-3.5 dark:border-[rgb(var(--form-border-muted))] dark:bg-[rgb(var(--card))]">
+          <div className="flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-[rgb(var(--primary-start))]" />
+            <p className="text-[13px] font-semibold ui-text-default">Upgrade to Business</p>
           </div>
+          <p className="mt-1 text-[11.5px] leading-4 ui-text-muted">
+            Unlock unlimited collaborators and advanced AI features.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/settings/billing")}
+            className="mt-3 h-8 w-full rounded-xl ui-gradient text-[12.5px] font-semibold text-white shadow-sm transition hover:opacity-95"
+          >
+            Upgrade
+          </button>
         </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className="flex min-h-screen ui-page-bg ui-text-default"
+      style={{ fontFamily: "var(--font-base)" }}
+    >
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-[244px] flex-shrink-0 border-r ui-border-muted ui-sidebar-bg lg:sticky lg:top-0 lg:block lg:h-screen">
+        {sidebarContent}
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-[72px] border-b border-[rgb(var(--form-border-muted))] bg-white flex items-center justify-between px-6">
-          <div>
-            <p className="font-semibold text-base leading-tight">{meta.title}</p>
-            <p className="text-sm ui-text-muted">{meta.subtitle}</p>
-          </div>
-          <div className="flex-1 max-w-[460px] mx-6">
-            <div className="h-10 rounded-xl border border-[rgb(var(--form-border-muted))] bg-[rgb(var(--zinc-light))] px-3 flex items-center text-sm ui-text-muted">Search workspace, people, files...</div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex -space-x-2">
-              {topMembers.map((m, i) => <div key={m} className="w-7 h-7 rounded-full border-2 border-white text-white text-[11px] grid place-items-center" style={{ background: ["#22c55e", "#a855f7", "#f59e0b", "#0ea5e9"][i] }}>{m}</div>)}
-              <div className="w-7 h-7 rounded-full border-2 border-white bg-[rgb(var(--form-border-muted))] text-[rgb(var(--muted-text))] text-[11px] grid place-items-center">+8</div>
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/40 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <aside
+            className="h-full w-[252px] border-r ui-border-muted ui-sidebar-bg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-[64px] items-center justify-between border-b ui-border-muted ui-surface px-5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+              className="rounded-lg p-1.5 ui-text-muted hover:bg-[rgb(var(--zinc-light))] lg:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-semibold leading-tight ui-text-default">
+                {meta.title}
+              </p>
+              <p className="truncate text-[12px] ui-text-muted">{meta.subtitle}</p>
             </div>
-            <button className="h-8 px-4 rounded-xl ui-gradient text-white text-sm font-semibold" type="button" onClick={() => setInviteOpen(true)}>+ Invite</button>
+          </div>
+
+          <label className="mx-6 hidden h-9 max-w-[400px] flex-1 items-center rounded-xl border ui-border-muted bg-[rgb(var(--zinc-light))] px-3 text-[13px] ui-text-muted focus-within:border-[rgb(var(--form-border-focus))] focus-within:bg-[rgb(var(--card))] md:flex">
+            <Search className="mr-2 h-3.5 w-3.5 shrink-0" />
+            <input
+              type="search"
+              aria-label="Search workspace"
+              value={workspaceSearch}
+              onChange={(e) => setWorkspaceSearch(e.target.value)}
+              onFocus={() => setSearchOpen(true)}
+              placeholder="Search workspace, people, files..."
+              className="w-full bg-transparent text-[13px] text-[rgb(var(--black))] outline-none placeholder:text-[rgb(var(--muted-text))]"
+            />
+            <kbd className="ml-2 rounded border ui-border-muted ui-surface px-1.5 py-0.5 text-[10px] font-medium ui-text-muted">
+              ⌘K
+            </kbd>
+          </label>
+
+          <div className="flex items-center gap-2.5">
+            <div className="relative mr-1 hidden items-center sm:flex">
+              <div className="flex -space-x-2">
+                {topMembers.map((m) => (
+                  <Avatar
+                    key={m.initial}
+                    initials={m.initial}
+                    color={m.bg}
+                    size="sm"
+                    className="rounded-full ring-2 ring-[rgb(var(--card))]"
+                  />
+                ))}
+                <div className="grid h-7 w-7 place-items-center rounded-full border-2 border-[rgb(var(--card))] bg-[rgb(var(--zinc-light))] text-[10px] font-semibold ui-text-muted">
+                  +8
+                </div>
+              </div>
+              <span className="absolute -bottom-0.5 right-6 h-2 w-2 rounded-full border border-[rgb(var(--card))] bg-emerald-500" />
+            </div>
+
+            <ThemeToggle />
+
+            <button
+              type="button"
+              onClick={() => navigate("/inbox")}
+              aria-label="Notifications"
+              className="relative flex h-8 w-8 items-center justify-center rounded-full ui-text-muted transition hover:bg-[rgb(var(--zinc-light))] hover:text-[rgb(var(--black))]"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[rgb(var(--primary-start))]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setInviteOpen(true)}
+              className="h-8 rounded-xl ui-gradient px-3.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:opacity-95"
+            >
+              + Invite
+            </button>
+
             <div className="relative" ref={profileRef}>
               <button
                 type="button"
-                className="h-8 px-3 rounded-xl border border-[rgb(var(--form-border-muted))] bg-[rgb(var(--zinc-light))] text-[rgb(var(--black))] text-sm font-semibold flex items-center gap-2"
                 onClick={() => setProfileOpen((open) => !open)}
+                aria-label="Profile menu"
+                className="rounded-full transition hover:opacity-95"
               >
-                AK
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
-                </svg>
+                <Avatar initials="AK" brand size="sm" className="h-8 w-8" />
               </button>
+
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-44 rounded-2xl border border-[rgb(var(--form-border-muted))] bg-white shadow-lg overflow-hidden z-50">
-                  <button type="button" className="w-full text-left px-4 py-3 text-sm text-[rgb(var(--black))] hover:bg-[rgb(var(--zinc-light))]">Profile</button>
-                  <button type="button" className="w-full text-left px-4 py-3 text-sm text-[rgb(var(--black))] hover:bg-[rgb(var(--zinc-light))]">Settings</button>
-                  <button type="button" className="w-full text-left px-4 py-3 text-sm text-[rgb(var(--black))] hover:bg-[rgb(var(--zinc-light))]">Logout</button>
+                <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-2xl border ui-border-muted ui-surface p-1 shadow-lg">
+                  <div className="border-b ui-border-muted px-3 py-2">
+                    <p className="text-xs font-semibold ui-text-default">Alex Kim</p>
+                    <p className="text-[11px] ui-text-muted">alex@nova.com</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      navigate("/settings");
+                    }}
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] ui-text-default hover:bg-[rgb(var(--zinc-light))]"
+                  >
+                    <User className="h-3.5 w-3.5 ui-text-muted" />
+                    Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      navigate("/settings/workspace");
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] ui-text-default hover:bg-[rgb(var(--zinc-light))]"
+                  >
+                    <Settings className="h-3.5 w-3.5 ui-text-muted" />
+                    Settings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      logout();
+                      navigate("/login");
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Logout
+                  </button>
                 </div>
               )}
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto p-6">{children}</main>
+        <main className="flex-1">{children}</main>
       </div>
+
       <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
+      <CreateChannelModal
+        open={channelModalOpen}
+        onClose={() => setChannelModalOpen(false)}
+        onCreate={(chName) => {
+          if (!channels.some((c) => c.name === chName)) {
+            setChannels([...channels, { name: chName, badge: null }]);
+          }
+          navigate(`/chat/${chName}`);
+        }}
+      />
+      <CreateDocumentModal
+        open={docModalOpen}
+        onClose={() => setDocModalOpen(false)}
+        onCreate={(title, category) => {
+          const created = createDocument(title, category);
+          navigate(`/documents/${created.id}`);
+        }}
+      />
+      <QuickSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        channels={channels}
+      />
     </div>
   );
 }
-

@@ -1,8 +1,13 @@
 import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useSession } from "@context/sessionContext";
 import AuthShell from "../features/onboarding/components/AuthShell";
-import { BrandHeader, WelcomePill } from "../features/onboarding/components/AuthPrimitives";
+import {
+  AuthShowcasePanel,
+  BrandHeader,
+  WelcomePill,
+} from "../features/onboarding/components/AuthPrimitives";
 
 export default function CheckOtpPage() {
   const navigate = useNavigate();
@@ -12,14 +17,30 @@ export default function CheckOtpPage() {
     (location.state as { identifier?: string } | null)?.identifier ?? "your email";
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [error, setError] = useState("");
+  const [resent, setResent] = useState(false);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const handleOtpChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
+    if (error) setError("");
     const next = [...otp];
     next[index] = value.slice(-1);
     setOtp(next);
     if (value && index < 5) otpRefs.current[index + 1]?.focus();
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!digits) return;
+    e.preventDefault();
+    const next = ["", "", "", "", "", ""];
+    digits.split("").forEach((d, idx) => {
+      next[idx] = d;
+    });
+    setOtp(next);
+    const focusIdx = Math.min(digits.length, 5);
+    otpRefs.current[focusIdx]?.focus();
   };
 
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -28,11 +49,13 @@ export default function CheckOtpPage() {
     }
   };
 
-  const verifyOtp = () => {
+  const verifyOtp = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (otp.join("").length !== 6) {
-      alert("Please enter the complete 6-digit OTP.");
+      setError("Please enter the complete 6-digit OTP.");
       return;
     }
+    setError("");
     login({
       first_name: "Alex",
       last_name: "Kim",
@@ -43,153 +66,88 @@ export default function CheckOtpPage() {
     navigate(hasWorkspace ? "/select-workspace" : "/create-workspace");
   };
 
-  const rightPanel = (
-    <div className="flex flex-col gap-8">
-      <div className="space-y-3">
-        {[
-          {
-            icon: (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-              </svg>
-            ),
-            title: "Real-time editing",
-            desc: "Maya is editing 'Q4 Roadmap' · 3 collaborators online",
-            active: true,
-          },
-          {
-            icon: (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-            ),
-            title: "#engineering",
-            desc: "Jordan: Shipped the new auth flow 🚀",
-            active: false,
-          },
-          {
-            icon: (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              </svg>
-            ),
-            title: "Permissions updated",
-            desc: "Sam was granted Admin access to Nova Labs",
-            active: false,
-          },
-        ].map((item) => (
-          <div
-            key={item.title}
-            className={`rounded-2xl border bg-[rgb(var(--card))] px-4 py-4 shadow-[0_6px_20px_rgba(15,23,42,0.06)] ${
-              item.active
-                ? "border-[rgba(79,110,247,0.3)]"
-                : "border-[rgb(var(--form-border-muted))]"
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[rgba(79,110,247,0.08)] text-[rgb(var(--primary-start))]">
-                  {item.icon}
-                </div>
-                <div>
-                  <p className="text-[13px] font-bold ui-text-default">{item.title}</p>
-                  <p className="mt-0.5 text-[12px] leading-5 ui-text-muted">{item.desc}</p>
-                </div>
-              </div>
-              <span className="mt-1 h-2 w-2 flex-shrink-0 rounded-full bg-[rgb(var(--green-base))]" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div>
-        <h2 className="text-[32px] font-semibold leading-[1.15] ui-text-heading">
-          Where modern teams ship together.
-        </h2>
-        <p className="mt-3 text-[15px] leading-7 ui-text-muted">
-          Docs, chat, and projects — unified in one beautifully fast workspace.
-        </p>
-      </div>
-    </div>
-  );
+  const handleResend = () => {
+    setResent(true);
+    setTimeout(() => setResent(false), 2500);
+  };
 
   return (
-    <AuthShell rightPanel={rightPanel}>
-
-      {/* TOP */}
+    <AuthShell rightPanel={<AuthShowcasePanel />}>
       <BrandHeader />
 
-      {/* CENTER */}
-      <div className="flex flex-1 flex-col justify-center">
-        <div className="w-full max-w-[380px]">
-
+      <div className="flex flex-1 flex-col justify-center py-8">
+        <form onSubmit={verifyOtp} className="mx-auto w-full max-w-[380px] lg:mx-0 lg:ml-8">
           <WelcomePill text="Welcome back" />
 
-          <h1 className="mt-4 text-[32px] font-semibold leading-[1.15] ui-text-heading">
+          <h1 className="mt-4 text-[32px] font-bold leading-[1.12] tracking-tight ui-text-heading">
             Check your messages
           </h1>
-          <p className="mt-3 text-[14px] leading-6 ui-text-muted">
+          <p className="mt-2.5 text-[14px] leading-6 ui-text-muted">
             We sent a 6-digit code to{" "}
             <span className="font-semibold ui-text-default">{identifier}</span>.
             It expires in 10 minutes.
           </p>
 
-          <div className="mt-6 grid grid-cols-6 gap-2">
+          <div className="mt-6 grid grid-cols-6 gap-2.5">
             {otp.map((digit, index) => (
               <input
                 key={index}
-                ref={(el) => { otpRefs.current[index] = el; }}
+                ref={(el) => {
+                  otpRefs.current[index] = el;
+                }}
+                inputMode="numeric"
                 maxLength={1}
                 value={digit}
+                onPaste={handlePaste}
                 onChange={(e) => handleOtpChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
-                className="ui-input h-12 rounded-xl text-center text-[16px] font-bold"
+                className="ui-input h-12 rounded-xl px-0 text-center text-[16px] font-bold"
               />
             ))}
           </div>
 
+          {error ? (
+            <p className="mt-2 text-[12px] font-medium text-red-500">{error}</p>
+          ) : null}
+
           <button
-            type="button"
-            onClick={verifyOtp}
-            className="ui-gradient mt-3 h-10 w-full rounded-xl text-[13px] font-bold text-white"
+            type="submit"
+            className="ui-gradient mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-95"
           >
-            Verify &amp; continue →
+            <span>Verify &amp; continue</span>
+            <ArrowRight className="h-4 w-4" />
           </button>
 
-          <div className="mt-3 flex items-center justify-between">
+          <div className="mt-3.5 flex items-center justify-between">
             <button
               type="button"
               onClick={() => navigate("/login")}
-              className="text-[12px] font-semibold ui-text-muted transition-colors"
+              className="inline-flex items-center gap-1 text-[12px] font-medium ui-text-muted transition-colors hover:text-[rgb(var(--black))]"
             >
-              ← Use a different identifier
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Use a different identifier
             </button>
             <button
               type="button"
+              onClick={handleResend}
               className="text-[12px] font-semibold text-[rgb(var(--primary-start))] transition-opacity hover:opacity-75"
             >
-              Resend code
+              {resent ? "Code resent!" : "Resend code"}
             </button>
           </div>
 
           <p className="mt-5 text-[12px] leading-5 ui-text-muted">
             By continuing you agree to our Terms and Privacy Policy.
           </p>
-
-        </div>
+        </form>
       </div>
 
-      {/* BOTTOM */}
       <p className="text-[12px] ui-text-muted">
-        Don't have an account?{" "}
-        <button className="font-semibold ui-text-default hover:underline">
+        Don&apos;t have an account?{" "}
+        <button type="button" className="font-semibold ui-text-default hover:underline">
           Request access
         </button>
       </p>
-
     </AuthShell>
   );
 }

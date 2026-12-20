@@ -21,7 +21,7 @@
 //   </React.StrictMode>
 // );
 
-import { StrictMode } from 'react'
+import { StrictMode, type ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
@@ -32,16 +32,24 @@ import { AlertProvider } from './context/alertContext'
 import { SessionProvider } from './context/sessionContext'
 import { LoaderProvider } from './context/loaderContext'
 import { ErrorLoggerProvider } from './context/errorLoggerContext'
- 
+import { DocumentsProvider } from './context/documentsContext'
+import { applyTheme, getInitialTheme } from './utils/theme'
+
+applyTheme(getInitialTheme())
+
+type ReduxStore = ComponentProps<typeof Provider>['store']
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <Provider store={store as any}>
+      <Provider store={store as unknown as ReduxStore}>
         <ErrorLoggerProvider>
           <LoaderProvider>
             <AlertProvider>
               <SessionProvider>
-                <App />
+                <DocumentsProvider>
+                  <App />
+                </DocumentsProvider>
               </SessionProvider>
             </AlertProvider>
           </LoaderProvider>
